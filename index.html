@@ -1,5 +1,166 @@
-<html>
+
+100%
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Tonight</title>
+<style>
+:root{--bg:#0b1020;--panel:#141b33;--line:#26304f;--text:#e8ecf8;--dim:#9aa6c8;--green:#5be3a4;--bad:#ff8f7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Georgia,"Times New Roman",serif;padding:24px 16px 48px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:2rem;margin:0 0 4px;font-weight:700}
+.sub{color:var(--dim);margin:0 0 20px}
+.kp{border-left:3px solid var(--green);padding:6px 12px;margin-bottom:20px;color:var(--dim)}
+.kp b{color:var(--text)}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.row.best{border-color:var(--green)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.name{font-weight:700;font-size:1.1rem}
+.code{color:var(--dim);font-size:.9rem}
+.score{font-size:1.6rem;font-weight:700;color:var(--green)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--dim);font-size:.9rem}
+.err{color:var(--bad)}
+button{background:none;border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;margin-top:8px}
+button:focus-visible{outline:2px solid var(--green)}
+small{display:block;color:var(--dim);margin-top:20px}
+</style>
+</head>
 <body>
-<h1>Aurora App</h1>
+<main>
+<h1>Aurora tonight</h1>
+<p class="sub">Best airport to watch from right now, ranked by aurora chance, clear sky and darkness.</p>
+<div class="kp" id="kp">Loading space weather…</div>
+<div id="list"></div>
+<button id="refresh">Refresh</button>
+<small>Data: NOAA Space Weather Prediction Center (Ovation model, Kp) and Open-Meteo. Score = aurora probability × clear sky × darkness.</small>
+</main>
+
+<script>
+const AIRPORTS = [
+  {code:"PAFA", name:"Fairbanks, Alaska", lat:64.815, lon:-147.856},
+  {code:"CYZF", name:"Yellowknife, Canada", lat:62.463, lon:-114.440},
+  {code:"BIKF", name:"Keflavík, Iceland", lat:63.985, lon:-22.606},
+  {code:"ENTC", name:"Tromsø, Norway", lat:69.683, lon:18.919},
+  {code:"ESNQ", name:"Kiruna, Sweden", lat:67.822, lon:20.336},
+  {code:"EFRO", name:"Rovaniemi, Finland", lat:66.565, lon:25.830},  
+  {code:"CYEG", name:"Edmonton, Canada", lat:53.310, lon:-113.580},
+
+  {code:"CYYC", name:"Calgary, Canada", lat:51.114, lon:-114.020},
+
+  {code:"PANC", name:"Anchorage, Alaska", lat:61.174, lon:-149.998}
+];
+
+// Sun elevation in degrees (approximate, good enough for darkness)
+function sunElevation(lat, lon, date){
+  const rad = Math.PI/180;
+  const d = date.getTime()/86400000 + 2440587.5 - 2451545.0;
+  const g = (357.529 + 0.98560028*d) * rad;
+  const q = 280.459 + 0.98564736*d;
+  const L = (q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g)) * rad;
+  const e = (23.439 - 0.00000036*d) * rad;
+  const dec = Math.asin(Math.sin(e)*Math.sin(L));
+  const ra = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L));
+  const gmst = (18.697374558 + 24.06570982441908*d) % 24;
+  const lst = ((gmst*15 + lon) % 360) * rad;
+  const ha = lst - ra;
+  const la = lat * rad;
+  return Math.asin(Math.sin(la)*Math.sin(dec) + Math.cos(la)*Math.cos(dec)*Math.cos(ha)) / rad;
+}
+
+// 1 when sun is below -12°, fading to 0 at -6°
+function darkness(elev){
+  if (elev <= -12) return 1;
+  if (elev >= -6) return 0;
+  return (-6 - elev) / 6;
+}
+
+async function getJSON(url){
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + " returned " + r.status);
+  return r.json();
+}
+
+async function loadAurora(){
+  const data = await getJSON("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json");
+  const grid = new Map();
+  for (const [lon, lat, val] of data.coordinates) grid.set(lon + "," + lat, val);
+  return {grid, time: data["Observation Time"]};
+}
+
+function auroraAt(grid, lat, lon){
+  const lo = ((Math.round(lon) % 360) + 360) % 360;
+  return grid.get(lo + "," + Math.round(lat)) ?? 0;
+}
+
+async function loadKp(){
+  const rows = await getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+  const last = rows[rows.length - 1];
+  return parseFloat(last[1]);
+}
+
+async function loadWeather(a){
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + a.lat + "&longitude=" + a.lon +
+    "&current=cloud_cover,temperature_2m&timezone=auto";
+  const j = await getJSON(url);
+  return {cloud: j.current.cloud_cover, temp: j.current.temperature_2m};
+}
+
+function card(a, best){
+  const pct = Math.round(a.score);
+  return '<div class="row' + (best ? ' best' : '') + '">' +
+    '<div class="top"><div><div class="name">' + a.name + '</div><div class="code">' + a.code + '</div></div>' +
+    '<div class="score">' + pct + '</div></div>' +
+    '<div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+    '<div class="facts"><span>Aurora chance ' + a.aurora + '%</span>' +
+    '<span>Cloud ' + a.cloud + '%</span>' +
+    '<span>' + (a.dark >= 1 ? 'Dark' : a.dark > 0 ? 'Twilight' : 'Daylight') + '</span>' +
+    '<span>' + Math.round(a.temp) + '°C</span></div></div>';
+}
+
+async function run(){
+  const list = document.getElementById("list");
+  const kpEl = document.getElementById("kp");
+  list.innerHTML = "";
+  kpEl.textContent = "Loading space weather…";
+  let aurora;
+  try {
+    aurora = await loadAurora();
+  } catch (e) {
+    kpEl.innerHTML = '<span class="err">Could not load NOAA aurora data. Try again in a minute.</span>';
+    return;
+  }
+  try {
+    const kp = await loadKp();
+    kpEl.innerHTML = 'Planetary Kp index: <b>' + kp.toFixed(1) + '</b> · Model updated ' +
+      new Date(aurora.time).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  } catch (e) {
+    kpEl.textContent = "Kp index unavailable right now.";
+  }
+
+  const now = new Date();
+  const results = await Promise.all(AIRPORTS.map(async a => {
+    const prob = auroraAt(aurora.grid, a.lat, a.lon);
+    const dark = darkness(sunElevation(a.lat, a.lon, now));
+    try {
+      const w = await loadWeather(a);
+      return {...a, aurora: prob, cloud: w.cloud, temp: w.temp, dark,
+              score: prob * (1 - w.cloud/100) * dark};
+    } catch (e) {
+      return {...a, aurora: prob, cloud: "?", temp: NaN, dark, score: 0};
+    }
+  }));
+
+  results.sort((x, y) => y.score - x.score);
+  list.innerHTML = results.map((r, i) => card(r, i === 0 && r.score > 0)).join("");
+}
+
+document.getElementById("refresh").addEventListener("click", run);
+run();
+</script>
 </body>
 </html>
