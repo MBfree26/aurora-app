@@ -203,7 +203,7 @@ function card(a, best){
       comp("Darkness", Math.round(h.dark * 100), "%", h.dark * 100, darkColor(h.dark)) +
       '</div><div class="limit">' + limit + '</div>';
   } else {
-    body = '<div class="when">Forecast unavailable for this airport.</div>';
+    body = '<div class="when">Forecast unavailable for this airport.' + (a.err ? ' (' + a.err + ')' : '') + '</div>';
   }
   const strip = a.hourly.map(x =>
     '<i title="' + hourLabel(x.label) + ': ' + Math.round(x.score) + '" style="' +
@@ -215,7 +215,7 @@ function card(a, best){
     '<div class="strip">' + strip + '</div><div class="cap">Next 24 hours, hour by hour</div></div>';
 }
 
-async function run(){
+async function runInner(){
   const list = document.getElementById("list");
   const kpEl = document.getElementById("kp");
   list.innerHTML = "";
@@ -240,6 +240,7 @@ async function run(){
     peak.date.toLocaleTimeString([], {hour:"numeric"}) + ' your time';
   else kpText += ' · Kp forecast unavailable, assuming current conditions hold';
   kpEl.innerHTML = kpText;
+  list.innerHTML = '<p class="legend">Loading airports…</p>';
 
   const results = await Promise.all(AIRPORTS.map(async a => {
     const ovation = auroraAt(aurora.grid, a.lat, a.lon);
@@ -261,7 +262,7 @@ async function run(){
       }, {k: -1, h: null}).h;
       return {...a, hourly, pick, score: pick ? pick.score : 0};
     } catch (e) {
-      return {...a, hourly: [], pick: null, score: 0};
+      return {...a, hourly: [], pick: null, score: 0, err: String(e && e.message || e)};
     }
   }));
 
@@ -269,8 +270,14 @@ async function run(){
   list.innerHTML = results.map((r, i) => card(r, i === 0 && r.score > 0)).join("");
 }
 
+async function run(){
+  try { await runInner(); }
+  catch (e) { document.getElementById("list").innerHTML = '<p class="err">Something went wrong: ' + (e && e.message || e) + '</p>'; }
+}
+
 document.getElementById("refresh").addEventListener("click", run);
 run();
 </script>
 </body>
 </html>
+
