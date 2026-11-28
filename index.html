@@ -1,5 +1,3 @@
-
-100%
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,82 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aurora Tonight</title>
 <style>
-:root{--bg:#0b1020;--panel:#141b33;--line:#26304f;--text:#e8ecf8;--dim:#9aa6c8;--green:#5be3a4;--bad:#ff8f7a}
+:root{--bg:#0b1020;--panel:#141b33;--line:#26304f;--text:#e8ecf8;--dim:#9aa6c8;--green:#5be3a4;--orange:#ffb454;--red:#ff6b6b;--bad:#ff8f7a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;padding:24px 16px 48px}
 main{max-width:640px;margin:0 auto}
 h1{font-size:2rem;margin:0 0 4px;font-weight:700}
 .sub{color:var(--dim);margin:0 0 20px}
-.kp{border-left:3px solid var(--green);padding:6px 12px;margin-bottom:20px;color:var(--dim)}
+.kp{border-left:3px solid var(--green);padding:6px 12px;margin-bottom:16px;color:var(--dim)}
 .kp b{color:var(--text)}
+.legend{color:var(--dim);font-size:.85rem;margin:0 0 16px}
 .row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-.row.best{border-color:var(--green)}
+.row.best{border-width:2px;padding:13px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .name{font-weight:700;font-size:1.1rem}
 .code{color:var(--dim);font-size:.9rem}
-.score{font-size:1.6rem;font-weight:700;color:var(--green)}
-.bar{height:6px;background:var(--line);border-radius:3px;margin:10px 0}
-.bar i{display:block;height:100%;background:var(--green);border-radius:3px}
-.facts{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--dim);font-size:.9rem}
+.score{font-size:1.6rem;font-weight:700}
+.when{color:var(--dim);font-size:.9rem;margin:6px 0 10px}
+.when b{color:var(--text)}
+.comps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c .cl{display:block;color:var(--dim);font-size:.8rem}
+.c b{font-size:1.2rem}
+.c small{color:var(--dim);font-size:.75rem;margin-left:2px}
+.cb{height:5px;background:var(--line);border-radius:3px;margin-top:4px}
+.cb i{display:block;height:100%;border-radius:3px}
+.limit{margin-top:10px;font-size:.9rem;color:var(--dim)}
+.limit b{color:var(--text)}
+.strip{display:flex;gap:2px;margin-top:10px}
+.strip i{flex:1;height:16px;border-radius:2px;background:var(--line)}
+.cap{color:var(--dim);font-size:.75rem;margin-top:4px}
 .err{color:var(--bad)}
 button{background:none;border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;margin-top:8px}
 button:focus-visible{outline:2px solid var(--green)}
-small{display:block;color:var(--dim);margin-top:20px}
+small.foot{display:block;color:var(--dim);margin-top:20px;font-size:.85rem}
 </style>
 </head>
 <body>
 <main>
 <h1>Aurora tonight</h1>
-<p class="sub">Best airport to watch from right now, ranked by aurora chance, clear sky and darkness.</p>
+<p class="sub">Best airport to watch from in the next 24 hours, ranked by aurora strength, clear sky and darkness.</p>
 <div class="kp" id="kp">Loading space weather…</div>
+<p class="legend">Score: <b style="color:var(--red)">under 20</b> · <b style="color:var(--orange)">20–30</b> · <b style="color:var(--green)">30+</b></p>
 <div id="list"></div>
 <button id="refresh">Refresh</button>
-<small>Data: NOAA Space Weather Prediction Center (Ovation model, Kp) and Open-Meteo. Score = aurora probability × clear sky × darkness.</small>
+<small class="foot">Data: NOAA Space Weather Prediction Center (Ovation aurora map, Kp index and 3-day Kp forecast) and Open-Meteo. Score = aurora strength × clear sky × darkness, for the best hour in the next 24. Later hours start from NOAA’s current aurora map and shift it up or down using the forecast Kp, which is an estimate. The first several hours are the most reliable.</small>
 </main>
 
 <script>
 const AIRPORTS = [
   {code:"PAFA", name:"Fairbanks, Alaska", lat:64.815, lon:-147.856},
+  {code:"PAJN", name:"Juneau, Alaska", lat:58.355, lon:-134.576},
   {code:"CYZF", name:"Yellowknife, Canada", lat:62.463, lon:-114.440},
+  {code:"CYXY", name:"Whitehorse, Canada", lat:60.710, lon:-135.067},
+  {code:"CYXS", name:"Prince George, Canada", lat:53.884, lon:-122.679},
+  {code:"CYEG", name:"Edmonton, Canada", lat:53.310, lon:-113.580},
+  {code:"CYYC", name:"Calgary, Canada", lat:51.114, lon:-114.020},
+  {code:"CYVR", name:"Vancouver, Canada", lat:49.195, lon:-123.184},
+  {code:"CYXE", name:"Saskatoon, Canada", lat:52.171, lon:-106.700},
+  {code:"CYWG", name:"Winnipeg, Canada", lat:49.910, lon:-97.239},
+  {code:"CYQB", name:"Quebec City, Canada", lat:46.791, lon:-71.393},
   {code:"BIKF", name:"Keflavík, Iceland", lat:63.985, lon:-22.606},
   {code:"ENTC", name:"Tromsø, Norway", lat:69.683, lon:18.919},
   {code:"ESNQ", name:"Kiruna, Sweden", lat:67.822, lon:20.336},
-  {code:"EFRO", name:"Rovaniemi, Finland", lat:66.565, lon:25.830},  
-  {code:"CYEG", name:"Edmonton, Canada", lat:53.310, lon:-113.580},
-
-  {code:"CYYC", name:"Calgary, Canada", lat:51.114, lon:-114.020},
-
-  {code:"PANC", name:"Anchorage, Alaska", lat:61.174, lon:-149.998},
-    {code:"PAJN", name:"Juneau, Alaska", lat:58.355, lon:-134.576},
-
-  {code:"CYXY", name:"Whitehorse, Canada", lat:60.710, lon:-135.067},
-
-  {code:"CYXS", name:"Prince George, Canada", lat:53.884, lon:-122.679},
-
-  {code:"CYVR", name:"Vancouver, Canada", lat:49.195, lon:-123.184},
-
-  {code:"CYXE", name:"Saskatoon, Canada", lat:52.171, lon:-106.700},
-
-  {code:"CYWG", name:"Winnipeg, Canada", lat:49.910, lon:-97.239},
-
-  {code:"CYQB", name:"Quebec City, Canada", lat:46.791, lon:-71.393}
+  {code:"EFRO", name:"Rovaniemi, Finland", lat:66.565, lon:25.830}
 ];
 
-// Sun elevation in degrees (approximate, good enough for darkness)
+const RAD = Math.PI/180;
+
 function sunElevation(lat, lon, date){
-  const rad = Math.PI/180;
   const d = date.getTime()/86400000 + 2440587.5 - 2451545.0;
-  const g = (357.529 + 0.98560028*d) * rad;
+  const g = (357.529 + 0.98560028*d) * RAD;
   const q = 280.459 + 0.98564736*d;
-  const L = (q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g)) * rad;
-  const e = (23.439 - 0.00000036*d) * rad;
+  const L = (q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g)) * RAD;
+  const e = (23.439 - 0.00000036*d) * RAD;
   const dec = Math.asin(Math.sin(e)*Math.sin(L));
   const ra = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L));
   const gmst = (18.697374558 + 24.06570982441908*d) % 24;
-  const lst = ((gmst*15 + lon) % 360) * rad;
+  const lst = ((gmst*15 + lon) % 360) * RAD;
   const ha = lst - ra;
-  const la = lat * rad;
-  return Math.asin(Math.sin(la)*Math.sin(dec) + Math.cos(la)*Math.cos(dec)*Math.cos(ha)) / rad;
+  const la = lat * RAD;
+  return Math.asin(Math.sin(la)*Math.sin(dec) + Math.cos(la)*Math.cos(dec)*Math.cos(ha)) / RAD;
 }
 
 // 1 when sun is below -12°, fading to 0 at -6°
@@ -90,6 +91,22 @@ function darkness(elev){
   if (elev <= -12) return 1;
   if (elev >= -6) return 0;
   return (-6 - elev) / 6;
+}
+
+// Approximate geomagnetic latitude (dipole pole near 80.8°N, 72.8°W)
+function geomagLat(lat, lon){
+  const pl = 80.8*RAD, plon = -72.8*RAD;
+  const s = Math.sin(lat*RAD)*Math.sin(pl) + Math.cos(lat*RAD)*Math.cos(pl)*Math.cos(lon*RAD - plon);
+  return Math.asin(Math.max(-1, Math.min(1, s))) / RAD;
+}
+
+// Rough aurora strength (0–60) from Kp and geomagnetic latitude
+function modelStrength(kp, glat){
+  const edge = 67 - 2.1*kp;
+  if (glat < edge - 5) return 0;
+  if (glat < edge) return 60*(glat - (edge - 5))/5;
+  if (glat <= edge + 10) return 60;
+  return Math.max(20, 60 - (glat - edge - 10)*4);
 }
 
 async function getJSON(url){
@@ -111,41 +128,91 @@ function auroraAt(grid, lat, lon){
 }
 
 async function loadKp(){
-
   const rows = await getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
-
   const last = rows[rows.length - 1];
-
   const v = Array.isArray(last) ? last[1] : (last.Kp ?? last.kp_index ?? last.kp);
-
   const kp = parseFloat(v);
-
   if (isNaN(kp)) throw new Error("No Kp value");
-
   return kp;
-
 }
 
+// Returns [{date, kp}] sorted by time (observed + predicted, 3-hour steps)
+async function loadKpForecast(){
+  let rows = await getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json");
+  if (Array.isArray(rows[0])) rows = rows.slice(1).map(r => ({time_tag: r[0], kp: r[1]}));
+  return rows.map(r => ({
+    date: new Date(String(r.time_tag).replace(" ", "T").replace(/Z?$/, "Z")),
+    kp: parseFloat(r.kp)
+  })).filter(r => !isNaN(r.kp) && !isNaN(r.date)).sort((a, b) => a.date - b.date);
+}
 
+function kpAt(forecast, date, fallback){
+  let kp = null;
+  for (const f of forecast) { if (f.date <= date) kp = f.kp; else break; }
+  return kp ?? fallback;
+}
 
-  
 async function loadWeather(a){
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + a.lat + "&longitude=" + a.lon +
-    "&current=cloud_cover,temperature_2m&timezone=auto";
+    "&current=cloud_cover,temperature_2m&hourly=cloud_cover&forecast_days=3&timezone=auto";
   const j = await getJSON(url);
-  return {cloud: j.current.cloud_cover, temp: j.current.temperature_2m};
+  const off = j.utc_offset_seconds * 1000;
+  const hours = j.hourly.time.map((t, i) => ({
+    label: t, date: new Date(Date.parse(t + "Z") - off), cloud: j.hourly.cloud_cover[i]
+  }));
+  return {cloud: j.current.cloud_cover, temp: j.current.temperature_2m, hours};
+}
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const GREEN = "var(--green)", ORANGE = "var(--orange)", RED = "var(--red)";
+const scoreColor = s => s < 20 ? RED : s < 30 ? ORANGE : GREEN;
+const strengthColor = v => v < 20 ? RED : v < 40 ? ORANGE : GREEN;
+const skyColor = v => v < 40 ? RED : v < 70 ? ORANGE : GREEN;
+const darkColor = v => v < 0.5 ? RED : v < 1 ? ORANGE : GREEN;
+
+function hourLabel(t){
+  const h = parseInt(t.slice(11, 13), 10);
+  return (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+}
+
+function comp(label, valueText, unit, pct, color){
+  return '<div class="c"><span class="cl">' + label + '</span><b style="color:' + color + '">' + valueText +
+    '</b><small>' + unit + '</small><div class="cb"><i style="width:' + clamp(pct, 0, 100) + '%;background:' + color + '"></i></div></div>';
 }
 
 function card(a, best){
   const pct = Math.round(a.score);
-  return '<div class="row' + (best ? ' best' : '') + '">' +
+  const col = scoreColor(a.score);
+  const h = a.pick;
+  let body = "";
+  if (h) {
+    const clear = 100 - h.cloud;
+    const parts = [
+      {name: "weak aurora", v: h.strength / 40},
+      {name: "cloud cover", v: clear / 100},
+      {name: "daylight or twilight", v: h.dark}
+    ];
+    const worst = parts.reduce((m, p) => p.v < m.v ? p : m);
+    const limit = a.score >= 30 ? "Nothing is holding this back." :
+      "Main limit: <b>" + worst.name + "</b>";
+    body =
+      '<div class="when">Best time: <b>' + hourLabel(h.label) + '</b> local</div>' +
+      '<div class="comps">' +
+      comp("Aurora strength", Math.round(h.strength), "/100", h.strength, strengthColor(h.strength)) +
+      comp("Clear sky", Math.round(clear), "%", clear, skyColor(clear)) +
+      comp("Darkness", Math.round(h.dark * 100), "%", h.dark * 100, darkColor(h.dark)) +
+      '</div><div class="limit">' + limit + '</div>';
+  } else {
+    body = '<div class="when">Forecast unavailable for this airport.</div>';
+  }
+  const strip = a.hourly.map(x =>
+    '<i title="' + hourLabel(x.label) + ': ' + Math.round(x.score) + '" style="' +
+    (x.score >= 1 ? 'background:' + scoreColor(x.score) : '') + '"></i>').join("");
+  return '<div class="row' + (best ? ' best' : '') + '" style="' + (best ? 'border-color:' + col : '') + '">' +
     '<div class="top"><div><div class="name">' + a.name + '</div><div class="code">' + a.code + '</div></div>' +
-    '<div class="score">' + pct + '</div></div>' +
-    '<div class="bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
-    '<div class="facts"><span>Aurora chance ' + a.aurora + '%</span>' +
-    '<span>Cloud ' + a.cloud + '%</span>' +
-    '<span>' + (a.dark >= 1 ? 'Dark' : a.dark > 0 ? 'Twilight' : 'Daylight') + '</span>' +
-    '<span>' + Math.round(a.temp) + '°C</span></div></div>';
+    '<div class="score" style="color:' + col + '">' + pct + '</div></div>' +
+    body +
+    '<div class="strip">' + strip + '</div><div class="cap">Next 24 hours, hour by hour</div></div>';
 }
 
 async function run(){
@@ -160,24 +227,41 @@ async function run(){
     kpEl.innerHTML = '<span class="err">Could not load NOAA aurora data. Try again in a minute.</span>';
     return;
   }
-  try {
-    const kp = await loadKp();
-    kpEl.innerHTML = 'Planetary Kp index: <b>' + kp.toFixed(1) + '</b> · Model updated ' +
-      new Date(aurora.time).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
-  } catch (e) {
-    kpEl.textContent = "Kp index unavailable right now.";
-  }
-
   const now = new Date();
+  let kpNow = null, forecast = [];
+  try { kpNow = await loadKp(); } catch (e) {}
+  try { forecast = await loadKpForecast(); } catch (e) {}
+  if (kpNow === null && forecast.length) kpNow = kpAt(forecast, now, null);
+  const next24 = forecast.filter(f => f.date >= new Date(now.getTime() - 3*3600000) && f.date <= new Date(now.getTime() + 24*3600000));
+  const peak = next24.reduce((m, f) => f.kp > m.kp ? f : m, {kp: -1});
+
+  let kpText = kpNow === null ? "Kp index unavailable" : 'Planetary Kp index now: <b>' + kpNow.toFixed(1) + '</b>';
+  if (peak.kp >= 0) kpText += ' · Forecast peak next 24 hours: <b>' + peak.kp.toFixed(1) + '</b> around ' +
+    peak.date.toLocaleTimeString([], {hour:"numeric"}) + ' your time';
+  else kpText += ' · Kp forecast unavailable, assuming current conditions hold';
+  kpEl.innerHTML = kpText;
+
   const results = await Promise.all(AIRPORTS.map(async a => {
-    const prob = auroraAt(aurora.grid, a.lat, a.lon);
-    const dark = darkness(sunElevation(a.lat, a.lon, now));
+    const ovation = auroraAt(aurora.grid, a.lat, a.lon);
+    const glat = geomagLat(a.lat, a.lon);
     try {
       const w = await loadWeather(a);
-      return {...a, aurora: prob, cloud: w.cloud, temp: w.temp, dark,
-              score: prob * (1 - w.cloud/100) * dark};
+      const useKp = forecast.length && kpNow !== null;
+      const mNow = useKp ? modelStrength(kpNow, glat) : 0;
+      const hourly = w.hours.filter(h => h.date >= new Date(now.getTime() - 30*60000)).slice(0, 24).map(h => {
+        const kpH = useKp ? kpAt(forecast, h.date, kpNow) : kpNow;
+        const strength = useKp ? clamp(ovation + 0.6*(modelStrength(kpH, glat) - mNow), 0, 100) : ovation;
+        const dark = darkness(sunElevation(a.lat, a.lon, h.date));
+        return {...h, strength, dark, score: strength * (1 - h.cloud/100) * dark};
+      });
+      // Pick the best hour; break ties (all-zero nights) by the most promising hour
+      const pick = hourly.reduce((m, h) => {
+        const k = h.score + 0.001*(h.strength + (100 - h.cloud) + h.dark*100);
+        return k > m.k ? {k, h} : m;
+      }, {k: -1, h: null}).h;
+      return {...a, hourly, pick, score: pick ? pick.score : 0};
     } catch (e) {
-      return {...a, aurora: prob, cloud: "?", temp: NaN, dark, score: 0};
+      return {...a, hourly: [], pick: null, score: 0};
     }
   }));
 
