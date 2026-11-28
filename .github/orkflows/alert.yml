@@ -1,0 +1,28 @@
+name: Aurora alert
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Restore alert history
+        uses: actions/cache@v4
+        with:
+          path: alert-state.json
+          key: alert-state-${{ github.run_id }}
+          restore-keys: alert-state-
+      - name: Check scores and notify
+        run: node alert.mjs
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
