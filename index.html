@@ -98,11 +98,24 @@ function auroraAt(grid, lat, lon){
 }
 
 async function loadKp(){
+
   const rows = await getJSON("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+
   const last = rows[rows.length - 1];
-  return parseFloat(last[1]);
+
+  const v = Array.isArray(last) ? last[1] : (last.Kp ?? last.kp_index ?? last.kp);
+
+  const kp = parseFloat(v);
+
+  if (isNaN(kp)) throw new Error("No Kp value");
+
+  return kp;
+
 }
 
+
+
+  
 async function loadWeather(a){
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + a.lat + "&longitude=" + a.lon +
     "&current=cloud_cover,temperature_2m&timezone=auto";
