@@ -42,12 +42,12 @@ small.foot{display:block;color:var(--dim);margin-top:20px;font-size:.85rem}
 <body>
 <main>
 <h1>Aurora tonight</h1>
-<p class="sub">Best airport to watch from in the next 24 hours, ranked by aurora strength, clear sky and darkness.</p>
+<p class="sub">Best airport to watch from in the next 48 hours, ranked by aurora strength, clear sky and darkness.</p>
 <div class="kp" id="kp">Loading space weather…</div>
 <p class="legend">Score: <b style="color:var(--red)">under 20</b> · <b style="color:var(--orange)">20–30</b> · <b style="color:var(--green)">30+</b></p>
 <div id="list"></div>
 <button id="refresh">Refresh</button>
-<small class="foot">Data: NOAA Space Weather Prediction Center (Ovation aurora map, Kp index and 3-day Kp forecast) and Open-Meteo. Score = aurora strength × clear sky × darkness, for the best hour in the next 24. Later hours start from NOAA’s current aurora map and shift it up or down using the forecast Kp, which is an estimate. The first several hours are the most reliable.</small>
+<small class="foot">Data: NOAA Space Weather Prediction Center (Ovation aurora map, Kp index and 3-day Kp forecast) and Open-Meteo. Score = aurora strength × clear sky × darkness, for the best hour in the next 48. Later hours start from NOAA’s current aurora map and shift it up or down using the forecast Kp, which is an estimate. The first several hours are the most reliable, and the second day is less certain.</small>
 </main>
 
 <script>
@@ -154,7 +154,7 @@ function kpAt(forecast, date, fallback){
 
 async function loadWeather(a){
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + a.lat + "&longitude=" + a.lon +
-    "&current=cloud_cover,temperature_2m&hourly=cloud_cover&forecast_days=3&timezone=auto";
+    "&current=cloud_cover,temperature_2m&hourly=cloud_cover&forecast_days=4&timezone=auto";
   const j = await getJSON(url);
   const off = j.utc_offset_seconds * 1000;
   const hours = j.hourly.time.map((t, i) => ({
@@ -212,7 +212,7 @@ function card(a, best){
     '<div class="top"><div><div class="name">' + a.name + '</div><div class="code">' + a.code + '</div></div>' +
     '<div class="score" style="color:' + col + '">' + pct + '</div></div>' +
     body +
-    '<div class="strip">' + strip + '</div><div class="cap">Next 24 hours, hour by hour</div></div>';
+    '<div class="strip">' + strip + '</div><div class="cap">Next 48 hours, hour by hour</div></div>';
 }
 
 async function runInner(){
@@ -232,12 +232,12 @@ async function runInner(){
   try { kpNow = await loadKp(); } catch (e) {}
   try { forecast = await loadKpForecast(); } catch (e) {}
   if (kpNow === null && forecast.length) kpNow = kpAt(forecast, now, null);
-  const next24 = forecast.filter(f => f.date >= new Date(now.getTime() - 3*3600000) && f.date <= new Date(now.getTime() + 24*3600000));
+  const next24 = forecast.filter(f => f.date >= new Date(now.getTime() - 3*3600000) && f.date <= new Date(now.getTime() + 48*3600000));
   const peak = next24.reduce((m, f) => f.kp > m.kp ? f : m, {kp: -1});
 
   let kpText = kpNow === null ? "Kp index unavailable" : 'Planetary Kp index now: <b>' + kpNow.toFixed(1) + '</b>';
-  if (peak.kp >= 0) kpText += ' · Forecast peak next 24 hours: <b>' + peak.kp.toFixed(1) + '</b> around ' +
-    peak.date.toLocaleTimeString([], {hour:"numeric"}) + ' your time';
+  if (peak.kp >= 0) kpText += ' · Forecast peak next 48 hours: <b>' + peak.kp.toFixed(1) + '</b> around ' +
+    peak.date.toLocaleString([], {weekday:"short", hour:"numeric"}) + ' your time';
   else kpText += ' · Kp forecast unavailable, assuming current conditions hold';
   kpEl.innerHTML = kpText;
   list.innerHTML = '<p class="legend">Loading airports…</p>';
@@ -249,7 +249,7 @@ async function runInner(){
       const w = await loadWeather(a);
       const useKp = forecast.length && kpNow !== null;
       const mNow = useKp ? modelStrength(kpNow, glat) : 0;
-      const hourly = w.hours.filter(h => h.date >= new Date(now.getTime() - 30*60000)).slice(0, 24).map(h => {
+      const hourly = w.hours.filter(h => h.date >= new Date(now.getTime() - 30*60000)).slice(0, 48).map(h => {
         const kpH = useKp ? kpAt(forecast, h.date, kpNow) : kpNow;
         const strength = useKp ? clamp(ovation + 0.6*(modelStrength(kpH, glat) - mNow), 0, 100) : ovation;
         const dark = darkness(sunElevation(a.lat, a.lon, h.date));
