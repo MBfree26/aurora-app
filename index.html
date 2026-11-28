@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#0b1020;--panel:#141b33;--line:#26304f;--text:#e8ecf8;--dim:#9aa6c8;--green:#5be3a4;--bad:#ff8f7a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Georgia,"Times New Roman",serif;padding:24px 16px 48px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;padding:24px 16px 48px}
 main{max-width:640px;margin:0 auto}
 h1{font-size:2rem;margin:0 0 4px;font-weight:700}
 .sub{color:var(--dim);margin:0 0 20px}
@@ -52,7 +52,20 @@ const AIRPORTS = [
 
   {code:"CYYC", name:"Calgary, Canada", lat:51.114, lon:-114.020},
 
-  {code:"PANC", name:"Anchorage, Alaska", lat:61.174, lon:-149.998}
+  {code:"PANC", name:"Anchorage, Alaska", lat:61.174, lon:-149.998},
+    {code:"PAJN", name:"Juneau, Alaska", lat:58.355, lon:-134.576},
+
+  {code:"CYXY", name:"Whitehorse, Canada", lat:60.710, lon:-135.067},
+
+  {code:"CYXS", name:"Prince George, Canada", lat:53.884, lon:-122.679},
+
+  {code:"CYVR", name:"Vancouver, Canada", lat:49.195, lon:-123.184},
+
+  {code:"CYXE", name:"Saskatoon, Canada", lat:52.171, lon:-106.700},
+
+  {code:"CYWG", name:"Winnipeg, Canada", lat:49.910, lon:-97.239},
+
+  {code:"CYQB", name:"Quebec City, Canada", lat:46.791, lon:-71.393}
 ];
 
 // Sun elevation in degrees (approximate, good enough for darkness)
