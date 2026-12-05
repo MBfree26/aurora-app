@@ -42,7 +42,7 @@ small.foot{display:block;color:var(--dim);margin-top:20px;font-size:.85rem}
 <body>
 <main>
 <h1>Aurora tonight</h1>
-<p class="sub">Best airport to watch from in the next 48 hours, ranked by aurora strength, clear sky, darkness and rain chance.</p>
+<p class="sub">Best airport to watch from in the next 48 hours, ranked by aurora strength, cloud cover, darkness and rain chance.</p>
 <div class="kp" id="kp">Loading space weather…</div>
 <p class="legend">Score: <b style="color:var(--red)">under 20</b> · <b style="color:var(--orange)">20–30</b> · <b style="color:var(--green)">30+</b></p>
 <div id="list"></div>
@@ -154,7 +154,7 @@ function kpAt(forecast, date, fallback){
 
 async function loadWeather(a){
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + a.lat + "&longitude=" + a.lon +
-    "&current=cloud_cover,temperature_2m&hourly=cloud_cover,precipitation_probability&forecast_days=4&timezone=auto";
+    "&current=cloud_cover,temperature_2m&hourly=cloud_cover,precipitation_probability,precipitation&forecast_days=4&timezone=auto";
   const j = await getJSON(url);
   const off = j.utc_offset_seconds * 1000;
   const raw = j.hourly.cloud_cover;
@@ -162,7 +162,10 @@ async function loadWeather(a){
     // average each hour with its neighbors so a brief gap in the clouds doesn't win
     const win = raw.slice(Math.max(0, i - 1), i + 2).filter(v => v !== null);
     const cloud = win.length ? win.reduce((x, y) => x + y, 0) / win.length : 100;
-    const rain = (j.hourly.precipitation_probability || [])[i] ?? 0;
+    const pp = (j.hourly.precipitation_probability || [])[i];
+    const mm = (j.hourly.precipitation || [])[i] ?? 0;
+    // use the forecast probability, but never report less than the forecast rain amount implies
+    const rain = Math.max(pp ?? 0, mm >= 0.5 ? 80 : mm >= 0.1 ? 50 : 0);
     return {label: t, date: new Date(Date.parse(t + "Z") - off), cloud, rain};
   });
   return {cloud: j.current.cloud_cover, temp: j.current.temperature_2m, hours};
@@ -208,10 +211,12 @@ function card(a, best){
       '<div class="when">Best time: <b>' + hourLabel(h.label) + '</b> local</div>' +
       '<div class="comps">' +
       comp("Aurora strength", Math.round(h.strength), "/100", h.strength, strengthColor(h.strength)) +
-      comp("Clear sky", Math.round(clear), "%", clear, skyColor(clear)) +
+      comp("Cloud cover", Math.round(h.cloud), "%", h.cloud, skyColor(clear)) +
       comp("Darkness", Math.round(h.dark * 100), "%", h.dark * 100, darkColor(h.dark)) +
       comp("Rain chance", Math.round(h.rain), "%", h.rain, rainColor(h.rain)) +
-      '</div><div class="limit">' + limit + '</div>';
+      '</div><div class="limit">' + limit + '</div>' +
+      '<div class="limit">Across the next ' + a.hourly.length + ' hours: <b>' + a.good + '</b> hours score 30+ · average cloud <b>' +
+      a.avgCloud + '%</b> · average rain chance <b>' + a.avgRain + '%</b></div>';
   } else {
     body = '<div class="when">Forecast unavailable for this airport.' + (a.err ? ' (' + a.err + ')' : '') + '</div>';
   }
@@ -272,7 +277,9 @@ async function runInner(){
         const k = h.score + 0.001*(h.strength + h.sky*100 + h.dark*100);
         return k > m.k ? {k, h} : m;
       }, {k: -1, h: null}).h;
-      return {...a, hourly, pick, score: pick ? pick.score : 0};
+      const avg = k => hourly.length ? Math.round(hourly.reduce((x, h) => x + h[k], 0) / hourly.length) : 0;
+      return {...a, hourly, pick, score: pick ? pick.score : 0,
+              good: hourly.filter(h => h.score >= 30).length, avgCloud: avg("cloud"), avgRain: avg("rain")};
     } catch (e) {
       return {...a, hourly: [], pick: null, score: 0, err: String(e && e.message || e)};
     }
